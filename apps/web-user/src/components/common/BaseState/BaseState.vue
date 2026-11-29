@@ -1,7 +1,7 @@
 <script setup>
+import LocalLoading from '@/components/common/Loading/LocalLoading.vue'
 import DefaultEmpty from './common/DefaultEmpty.vue'
 import DefaultError from './common/DefaultError.vue'
-import DefaultLoading from './common/DefaultLoading.vue'
 
 defineProps({
   state: {
@@ -42,7 +42,7 @@ defineEmits(['retry'])
           class="overlay-loading"
         >
           <slot name="loading">
-            <DefaultLoading />
+            <LocalLoading />
           </slot>
         </div>
 
