@@ -8,12 +8,15 @@ defineProps({
     type: String,
     default: '', // '' (初始) | loading | error | empty | success
   },
+  loadingText: String,
+  errorTitle: String,
+  errorDescription: String,
+  retryText: String,
+  emptyText: String,
+  emptyActionText: String,
 })
 
-defineEmits(['retry'])
-
-// 只有在非成功、非初始状态下，才需要展示遮罩层并锁定最小高度
-// const showOverlay = computed(() => ['loading', 'error', 'empty'].includes(props.state))
+defineEmits(['retry', 'empty-action'])
 </script>
 
 <template>
@@ -42,7 +45,7 @@ defineEmits(['retry'])
           class="overlay-loading"
         >
           <slot name="loading">
-            <LocalLoading />
+            <LocalLoading :text="loadingText" />
           </slot>
         </div>
 
@@ -52,7 +55,12 @@ defineEmits(['retry'])
           class="overlay-error"
         >
           <slot name="error">
-            <DefaultError @retry="$emit('retry')" />
+            <DefaultError
+              :title="errorTitle"
+              :description="errorDescription"
+              :retry-text="retryText"
+              @retry="$emit('retry')"
+            />
           </slot>
         </div>
 
@@ -62,7 +70,11 @@ defineEmits(['retry'])
           class="overlay-empty"
         >
           <slot name="empty">
-            <DefaultEmpty />
+            <DefaultEmpty
+              :text="emptyText"
+              :action-text="emptyActionText"
+              @action="$emit('empty-action')"
+            />
           </slot>
         </div>
       </div>
