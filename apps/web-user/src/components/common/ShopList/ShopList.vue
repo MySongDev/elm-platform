@@ -1,6 +1,7 @@
 <script setup>
 import { computed, toRef, useTemplateRef } from 'vue'
 import BackTop from '@/components/common/BackTop/BackTop.vue'
+import ListLoadMore from '@/components/common/ListLoadMore/ListLoadMore.vue'
 import ShopListSkeleton from '@/components/common/Skeleton/ShopListSkeleton.vue'
 import { useInfiniteScroll } from '@/composables/ui'
 import ShopItem from './ShopItem.vue'
@@ -12,6 +13,7 @@ const props = defineProps({
   },
   loading: Boolean,
   finished: Boolean,
+  failed: Boolean,
   threshold: {
     type: Number,
     default: 250,
@@ -31,14 +33,17 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['item-click', 'reach-bottom'])
+const emit = defineEmits(['item-click', 'reach-bottom', 'retry'])
 
 const localContainer = useTemplateRef('localContainer')
 const scrollTarget = computed(() => props.pageRef || localContainer.value)
 
+// 失败后底部留着重试按钮；继续响应触底会在同一位置反复发请求。
+const scrollLoading = computed(() => props.loading || props.failed)
+
 const { sentinel } = useInfiniteScroll({
   target: scrollTarget,
-  loading: toRef(props, 'loading'),
+  loading: scrollLoading,
   finished: toRef(props, 'finished'),
   threshold: props.threshold,
   callback: () => emit('reach-bottom'),
@@ -90,22 +95,13 @@ defineExpose({ scrollToTop })
     <div
       v-show="!showInitialSkeleton && showSentinel"
       ref="sentinel"
-      class="list-footer"
     >
-      <div
-        v-if="loading"
-        class="loading-status"
-      >
-        <van-loading size="18px">
-          加载中...
-        </van-loading>
-      </div>
-      <div
-        v-else-if="finished"
-        class="finished-status"
-      >
-        —— 到底了 ——
-      </div>
+      <ListLoadMore
+        :loading="loading"
+        :finished="finished"
+        :failed="failed"
+        @retry="emit('retry')"
+      />
     </div>
 
     <Teleport to="body">
@@ -131,13 +127,6 @@ defineExpose({ scrollToTop })
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
   }
-}
-
-.list-footer {
-  padding: 15px 0;
-  font-size: 12px;
-  color: #999;
-  text-align: center;
 }
 
 .back-top-icon {

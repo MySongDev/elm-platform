@@ -26,14 +26,13 @@ const {
   orders,
   loading,
   error,
-  hasLoaded,
   fetchOrders,
 } = useUserOrders(isAuthenticated, { limit: 20 })
 
 const hasOrders = computed(() => orders.value.length > 0)
-const isInitialLoading = computed(() => loading.value && !hasLoaded.value)
 const orderState = computed(() => {
-  if (isInitialLoading.value)
+  // 重试会先清掉错误：没有订单时先显示加载，已有订单则在刷新时继续显示。
+  if (loading.value && !hasOrders.value)
     return 'loading'
 
   if (error.value)
@@ -54,10 +53,6 @@ function goLogin() {
 
 function goMsite() {
   router.push('/msite')
-}
-
-function retryFetch() {
-  fetchOrders()
 }
 
 const { continuePayment } = useContinuePayment({
@@ -123,7 +118,7 @@ watch(
       class="order-state"
     >
       <div
-        class="state-visual login"
+        class="login-visual"
         aria-hidden="true"
       />
       <p class="state-title">
@@ -155,7 +150,7 @@ watch(
           class="refresh-button"
           type="button"
           :disabled="loading"
-          @click="retryFetch"
+          @click="fetchOrders"
         >
           {{ loading ? '刷新中' : '刷新' }}
         </button>
@@ -164,55 +159,15 @@ watch(
       <BaseState
         class="order-state-host"
         :state="orderState"
-        @retry="retryFetch"
+        loading-text="正在加载订单"
+        error-title="订单加载失败"
+        :error-description="error"
+        retry-text="重新加载"
+        empty-text="暂无支付订单"
+        empty-action-text="去点餐"
+        @retry="fetchOrders"
+        @empty-action="goMsite"
       >
-        <template #loading>
-          <div class="order-state">
-            <van-loading
-              size="28px"
-              color="#1677ff"
-            />
-            <p class="state-desc">
-              正在加载订单
-            </p>
-          </div>
-        </template>
-
-        <template #error>
-          <div class="order-state">
-            <div
-              class="state-visual error"
-              aria-hidden="true"
-            />
-            <p class="state-title">
-              订单加载失败
-            </p>
-            <p class="state-desc">
-              {{ error }}
-            </p>
-            <button
-              class="primary-button"
-              type="button"
-              @click="retryFetch"
-            >
-              重新加载
-            </button>
-          </div>
-        </template>
-
-        <template #empty>
-          <div class="order-state">
-            <van-empty description="暂无支付订单" />
-            <button
-              class="primary-button"
-              type="button"
-              @click="goMsite"
-            >
-              去点餐
-            </button>
-          </div>
-        </template>
-
         <div class="order-list">
           <OrderCard
             v-for="order in orders"
@@ -332,11 +287,12 @@ watch(
   text-align: center;
 }
 
-.state-visual {
+.login-visual {
   position: relative;
   width: 88px;
   height: 88px;
   margin-bottom: 16px;
+  background: linear-gradient(135deg, #dbeafe, #19be6b);
   border-radius: 50%;
 
   &::before,
@@ -359,14 +315,6 @@ watch(
     right: 34px;
     left: 22px;
     height: 10px;
-  }
-
-  &.login {
-    background: linear-gradient(135deg, #dbeafe, #19be6b);
-  }
-
-  &.error {
-    background: linear-gradient(135deg, #ffe1de, #ff8a65);
   }
 }
 

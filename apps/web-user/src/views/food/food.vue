@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import BaseState from '@/components/common/BaseState/BaseState.vue'
 import ShopList from '@/components/common/ShopList/ShopList.vue'
 import { useLoadMore } from '@/composables/app'
 import { getFoodActivity, getFoodCategory, getFoodDelivery } from '@/services/api/api-food.js'
@@ -35,11 +36,18 @@ const {
   list: shopList,
   loading,
   finished,
+  error,
+  page,
   loadMore,
+  retry,
 } = useLoadMore(
   ({ page, pageSize }) => getShopList(DEFAULT_LOCATION.latitude, DEFAULT_LOCATION.longitude, (page - 1) * pageSize, pageSize),
   { pageSize: PAGE_SIZE },
 )
+const listState = computed(() => (error.value && page.value === 0
+  ? 'error'
+  : 'success'))
+const listFailed = computed(() => Boolean(error.value) && page.value > 0)
 const deliveryTags = shallowRef([])
 const filterAttributes = shallowRef([])
 const deliveryValues = ref([])
@@ -222,13 +230,20 @@ onMounted(() => {
       </Transition>
     </div>
 
-    <ShopList
-      :list="shopList"
-      :loading="loading"
-      :finished="finished"
-      @reach-bottom="loadMore"
-      @item-click="toShop"
-    />
+    <BaseState
+      :state="listState"
+      @retry="retry"
+    >
+      <ShopList
+        :list="shopList"
+        :loading="loading"
+        :finished="finished"
+        :failed="listFailed"
+        @reach-bottom="loadMore"
+        @retry="retry"
+        @item-click="toShop"
+      />
+    </BaseState>
   </div>
 </template>
 
