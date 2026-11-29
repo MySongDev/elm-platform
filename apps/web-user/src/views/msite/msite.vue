@@ -5,6 +5,7 @@ import { Swiper, SwiperSlide } from 'swiper/vue'
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import BackTop from '@/components/common/BackTop/BackTop.vue'
+import BaseState from '@/components/common/BaseState/BaseState.vue'
 import ShopList from '@/components/common/ShopList/ShopList.vue'
 
 import { useAuthRedirect, useLoadMore } from '@/composables/app'
@@ -41,8 +42,11 @@ const {
   list: shopList,
   loading,
   finished,
+  error,
+  page,
   loadMore,
   refresh,
+  retry,
 } = useLoadMore(
   ({ page, pageSize }) => {
     const offset = (page - 1) * pageSize
@@ -50,6 +54,11 @@ const {
   },
   { pageSize: 20 },
 )
+
+const listState = computed(() => (error.value && page.value === 0
+  ? 'error'
+  : 'success'))
+const listFailed = computed(() => Boolean(error.value) && page.value > 0)
 
 // ========== Refs ==========
 const msiteRef = useTemplateRef('msiteRef')
@@ -113,6 +122,15 @@ function handleLoadMore() {
     return
   }
   loadMore()
+}
+
+// 续页重试要像触底加载一样校验登录；首屏请求初始化时未校验，所以 BaseState 直接 retry。
+function handleListRetry() {
+  if (!isAuthenticated.value) {
+    redirectToLogin()
+    return
+  }
+  retry()
 }
 
 // // ========== 轮播图分页 ==========
@@ -259,15 +277,22 @@ onDeactivated(() => {
         附近商家
       </h2>
 
-      <ShopList
-        :list="shopList"
-        :loading="loading"
-        :finished="finished"
-        :page-ref="msiteRef"
-        :enable-back-top="false"
-        @reach-bottom="handleLoadMore"
-        @item-click="toShop"
-      />
+      <BaseState
+        :state="listState"
+        @retry="retry"
+      >
+        <ShopList
+          :list="shopList"
+          :loading="loading"
+          :finished="finished"
+          :failed="listFailed"
+          :page-ref="msiteRef"
+          :enable-back-top="false"
+          @reach-bottom="handleLoadMore"
+          @retry="handleListRetry"
+          @item-click="toShop"
+        />
+      </BaseState>
     </div>
 
     <BackTop

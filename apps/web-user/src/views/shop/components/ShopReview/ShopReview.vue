@@ -1,6 +1,7 @@
 <!-- components/ShopReview/ShopReview.vue -->
 <script setup>
 import { computed, ref } from 'vue'
+import BaseState from '@/components/common/BaseState/BaseState.vue'
 import { useLoadMore } from '@/composables/app'
 import { getShopRatings, getShopReviewFilters } from '@/services/api/api-shop'
 import ReviewFilterBar from './ReviewFilterBar.vue'
@@ -21,7 +22,10 @@ const {
   list: allReviews,
   loading,
   finished,
+  error,
+  page,
   loadMore,
+  retry,
 } = useLoadMore(
   ({ page, pageSize }) => getShopRatings(props.shopId, (page - 1) * pageSize, pageSize),
   { pageSize: 20 },
@@ -33,6 +37,12 @@ const filteredReviews = computed(() => {
     return allReviews.value
   return allReviews.value.filter(r => r.tags.includes(activeFilter.value))
 })
+
+// 评价按标签过滤后列表可能为空，失败阶段看已成功加载的页数，避免把筛选无结果误判成首屏失败。
+const reviewState = computed(() => (error.value && page.value === 0
+  ? 'error'
+  : 'success'))
+const reviewFailed = computed(() => Boolean(error.value) && page.value > 0)
 
 // ==================== 数据加载 ====================
 // 评价筛选标签仍然一次性加载
@@ -58,12 +68,19 @@ loadFilters()
       v-model="activeFilter"
       :filters="FILTERS"
     />
-    <ReviewList
-      :reviews="filteredReviews"
-      :loading="loading"
-      :finished="finished"
-      @reach-bottom="loadMore"
-    />
+    <BaseState
+      :state="reviewState"
+      @retry="retry"
+    >
+      <ReviewList
+        :reviews="filteredReviews"
+        :loading="loading"
+        :finished="finished"
+        :failed="reviewFailed"
+        @reach-bottom="loadMore"
+        @retry="retry"
+      />
+    </BaseState>
   </div>
 </template>
 

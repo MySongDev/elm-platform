@@ -1,6 +1,7 @@
 <!-- components/ShopReview/ReviewList.vue -->
 <script setup>
 import { computed, toRef } from 'vue'
+import ListLoadMore from '@/components/common/ListLoadMore/ListLoadMore.vue'
 import { useInfiniteScroll } from '@/composables/ui'
 import ReviewItem from './ReviewItem.vue'
 
@@ -17,15 +18,22 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  failed: {
+    type: Boolean,
+    default: false,
+  },
 })
 
-const emit = defineEmits(['reach-bottom'])
+const emit = defineEmits(['reach-bottom', 'retry'])
 
 const hasReviews = computed(() => props.reviews.length > 0)
 const isInitialLoading = computed(() => props.loading && props.reviews.length === 0)
 
+// 失败后底部留着重试按钮；继续响应触底会在同一位置反复发请求。
+const scrollLoading = computed(() => props.loading || props.failed)
+
 const { sentinel } = useInfiniteScroll({
-  loading: toRef(props, 'loading'),
+  loading: scrollLoading,
   finished: toRef(props, 'finished'),
   callback: () => emit('reach-bottom'),
 })
@@ -79,22 +87,13 @@ const { sentinel } = useInfiniteScroll({
     <div
       v-show="!isInitialLoading && reviews.length > 0"
       ref="sentinel"
-      class="list-footer"
     >
-      <div
-        v-if="loading"
-        class="loading-status"
-      >
-        <van-loading size="16px">
-          加载中...
-        </van-loading>
-      </div>
-      <div
-        v-else-if="finished"
-        class="finished-status"
-      >
-        —— 到底了 ——
-      </div>
+      <ListLoadMore
+        :loading="loading"
+        :finished="finished"
+        :failed="failed"
+        @retry="emit('retry')"
+      />
     </div>
   </div>
 </template>
@@ -182,12 +181,5 @@ const { sentinel } = useInfiniteScroll({
   &.w80 {
     width: 80%;
   }
-}
-
-.list-footer {
-  padding: 15px 0;
-  font-size: 12px;
-  color: #999;
-  text-align: center;
 }
 </style>
