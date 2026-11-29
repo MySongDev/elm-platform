@@ -98,78 +98,71 @@ loadHistory()
       :state="state"
       @retry="sendSearch"
     >
-      <template #default>
-        <div
-          v-if="restaurantList.length"
-          class="restaurant-content"
+      <template v-if="restaurantList.length">
+        <h4 class="title-restaurant">
+          商家
+        </h4>
+        <router-link
+          v-for="(item, index) in restaurantList"
+          :key="index"
+          :to="{ path: '/shop', query: { shopid: item.id } }"
+          class="restaurant-list"
         >
-          <h4 class="title-restaurant">
-            商家
-          </h4>
-          <router-link
-            v-for="(item, index) in restaurantList"
-            :key="index"
-            to="/profile"
-            class="restaurant-list"
-          >
-            <li class="list-item">
-              <div class="item-left">
-                <img
-                  :src="getImageUrl(item.image_path)"
-                  alt="餐厅图片"
+          <div class="item-left">
+            <img
+              :src="getImageUrl(item.image_path)"
+              alt="餐厅图片"
+            >
+          </div>
+          <div class="item-right">
+            <div class="item-right_text">
+              <p>
+                <span>{{ item.name }}</span>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  version="1.1"
+                  width="24"
+                  height="14"
+                  class="pay_icon"
                 >
-              </div>
-              <div class="item-right">
-                <div class="item-right_text">
-                  <p>
-                    <span>{{ item.name }}</span>
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      version="1.1"
-                      width="24"
-                      height="14"
-                      class="pay_icon"
-                    >
-                      <polygon
-                        points="0,14 4,0 24,0 20,14"
-                        style="fill:none;stroke:#FF6000;stroke-width:1"
-                      />
-                      <line
-                        x1="1.5"
-                        y1="12"
-                        x2="20"
-                        y2="12"
-                        style="stroke:#FF6000;stroke-width:1.5"
-                      />
-                      <text
-                        x="3.5"
-                        y="9"
-                        style="font-size:9;font-weight:bold;fill:#FF6000;"
-                      >支付</text>
-                    </svg>
-                  </p>
-                  <p>月售 {{ item.month_sales || item.recent_order_num }} 单</p>
-                  <p>{{ item.delivery_fee || item.float_minimum_order_amount }} 元起送 / 距离{{ item.distance }}</p>
-                </div>
-                <ul class="item-right_detail">
-                  <li
-                    v-for="activities in item.activities"
-                    :key="activities.id"
-                  >
-                    <span
-                      :style="{ backgroundColor: `#${activities.icon_color}` }"
-                      class="activities_icon"
-                    >
-                      {{ activities.icon_name }}
-                    </span>
-                    <span>{{ activities.name }}</span>
-                    <span class="only-phone">(手机客户端专享)</span>
-                  </li>
-                </ul>
-              </div>
-            </li>
-          </router-link>
-        </div>
+                  <polygon
+                    points="0,14 4,0 24,0 20,14"
+                    style="fill:none;stroke:#FF6000;stroke-width:1"
+                  />
+                  <line
+                    x1="1.5"
+                    y1="12"
+                    x2="20"
+                    y2="12"
+                    style="stroke:#FF6000;stroke-width:1.5"
+                  />
+                  <text
+                    x="3.5"
+                    y="9"
+                    style="font-size:9;font-weight:bold;fill:#FF6000;"
+                  >支付</text>
+                </svg>
+              </p>
+              <p>月售 {{ item.month_sales || item.recent_order_num }} 单</p>
+              <p>{{ item.delivery_fee || item.float_minimum_order_amount }} 元起送 / 距离{{ item.distance }}</p>
+            </div>
+            <ul class="item-right_detail">
+              <li
+                v-for="activities in item.activities"
+                :key="activities.id"
+              >
+                <span
+                  :style="{ backgroundColor: `#${activities.icon_color}` }"
+                  class="activities_icon"
+                >
+                  {{ activities.icon_name }}
+                </span>
+                <span>{{ activities.name }}</span>
+                <span class="only-phone">(手机客户端专享)</span>
+              </li>
+            </ul>
+          </div>
+        </router-link>
       </template>
     </BaseState>
 
@@ -241,24 +234,19 @@ loadHistory()
   border-radius: 4px;
 }
 
-.restaurant-content {
-  .title-restaurant {
-    font-weight: bold;
-    line-height: 47px;
-    color: #666;
-    text-indent: 11px;
-    border-bottom: 1px solid #e2e2e2;
-  }
-}
-
-.restaurant-list {
-  background: $ff;
+.title-restaurant {
+  font-weight: bold;
+  line-height: 47px;
+  color: #666;
+  text-indent: 11px;
   border-bottom: 1px solid #e2e2e2;
 }
 
-.list-item {
+.restaurant-list {
   display: flex;
   padding: 10px;
+  background: $ff;
+  border-bottom: 1px solid #e2e2e2;
 }
 
 .item-left {
